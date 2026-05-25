@@ -1,188 +1,190 @@
 import Link from 'next/link';
 import { getJackets } from '@/lib/data';
 import { ProductCard } from '@/components/ProductCard';
-import { Placeholder } from '@/components/Placeholder';
-import { VintedBadge } from '@/components/VintedBadge';
-import { Filet } from '@/components/Filet';
-import { Icon } from '@/components/Icon';
 
 export const revalidate = 3600;
 
-export default async function HomePage() {
-  const jackets = await getJackets();
-  const available = jackets.filter((j) => j.status !== 'sold');
-  const recent = available.slice(0, 4);
+type Search = { sort?: string; size?: string; cond?: string };
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Search>;
+}) {
+  const sp = await searchParams;
+  const all = await getJackets();
+
+  let items = all.slice();
+  if (sp.size) items = items.filter((j) => (j.size || '').toLowerCase() === sp.size!.toLowerCase());
+  if (sp.cond) items = items.filter((j) => (j.condition || '').toLowerCase() === sp.cond!.toLowerCase());
+
+  if (sp.sort === 'price-asc') items.sort((a, b) => a.price - b.price);
+  else if (sp.sort === 'price-desc') items.sort((a, b) => b.price - a.price);
+  else items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+  const sizes = unique(all.map((j) => j.size).filter(Boolean) as string[]);
+  const conds = unique(all.map((j) => j.condition).filter(Boolean) as string[]);
 
   return (
     <div className="view-fade">
-      {/* Provenance strip */}
       <section
         style={{
-          padding: '36px 56px',
+          padding: '60px 56px 44px',
           borderBottom: '1px solid var(--line)',
-          display: 'flex',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gap: 50,
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 32,
-          flexWrap: 'wrap',
         }}
       >
-        {[
-          ['I.', 'Hand-inspected', 'Cada chaqueta abierta, costuras revisadas, encerado evaluado.'],
-          ['II.', 'Re-proofed', 'Re-encerado en taller cuando el estado lo pide.'],
-          ['III.', 'Listed on Vinted', 'Te enviamos al listing. Pagas y envías por su sistema.'],
-        ].map(([n, t, d]) => (
+        <div>
           <div
-            key={n}
-            style={{
-              flex: '1 1 220px',
-              paddingRight: 24,
-              borderRight: '1px solid var(--line)',
-            }}
+            className="eyebrow"
+            style={{ marginBottom: 14, color: 'var(--leather)' }}
           >
-            <div className="display italic" style={{ fontSize: 22, color: 'var(--leather)', marginBottom: 4 }}>
-              {n}
-            </div>
-            <div className="eyebrow" style={{ marginBottom: 6 }}>
-              {t}
-            </div>
-            <div style={{ fontSize: 12.5, lineHeight: 1.55, opacity: 0.75 }}>{d}</div>
+            Archivo
           </div>
-        ))}
-        <div style={{ flex: 'none' }}>
-          <VintedBadge />
+          <h1 className="display" style={{ fontSize: 76, lineHeight: 0.96, margin: 0 }}>
+            Wax jackets, <span style={{ fontStyle: 'italic' }}>Barbour</span>.
+          </h1>
+          <p style={{ fontSize: 15, lineHeight: 1.6, maxWidth: 540, marginTop: 18, opacity: 0.82 }}>
+            {items.length} {items.length === 1 ? 'pieza' : 'piezas'} en el archivo. Cada una con su historia
+            y su listing en Vinted.
+          </p>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+          <div className="display italic" style={{ fontSize: 64, lineHeight: 0.9 }}>
+            {items.length}
+          </div>
+          <div className="eyebrow" style={{ opacity: 0.65 }}>
+            lots
+          </div>
         </div>
       </section>
 
-      {/* Recently re-homed */}
-      <section style={{ padding: '90px 56px 70px' }}>
+      {/* Filter chip row */}
+      {(sizes.length > 0 || conds.length > 0) && (
         <div
           style={{
+            padding: '16px 56px',
+            borderBottom: '1px solid var(--line)',
             display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            marginBottom: 36,
-            gap: 16,
+            alignItems: 'center',
+            gap: 12,
             flexWrap: 'wrap',
+            justifyContent: 'space-between',
           }}
         >
-          <div>
-            <div className="eyebrow" style={{ marginBottom: 10, color: 'var(--leather)' }}>
-              Últimas piezas
-            </div>
-            <h2 className="display italic" style={{ fontSize: 46, lineHeight: 1, margin: 0 }}>
-              Recently inspected.
-            </h2>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="eyebrow" style={{ opacity: 0.6 }}>
+              Talla:
+            </span>
+            <ChipLink active={!sp.size} href={buildHref(sp, { size: undefined })}>
+              Todas
+            </ChipLink>
+            {sizes.map((s) => (
+              <ChipLink key={s} active={sp.size === s} href={buildHref(sp, { size: s })}>
+                {s}
+              </ChipLink>
+            ))}
           </div>
-          <Link href="/jackets" className="btn link">
-            Ver los {available.length} lots <Icon.arrow />
-          </Link>
+          <form>
+            <label
+              className="eyebrow"
+              style={{ opacity: 0.7, display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            >
+              Ordenar:
+              <select
+                name="sort"
+                defaultValue={sp.sort || 'recent'}
+                style={{ background: 'transparent', border: 0, font: 'inherit', cursor: 'pointer' }}
+              >
+                <option value="recent">Recientes</option>
+                <option value="price-asc">Precio ↑</option>
+                <option value="price-desc">Precio ↓</option>
+              </select>
+            </label>
+            {sp.size && <input type="hidden" name="size" value={sp.size} />}
+            {sp.cond && <input type="hidden" name="cond" value={sp.cond} />}
+            <button
+              type="submit"
+              className="btn sm"
+              style={{ marginLeft: 12, border: '1px solid var(--line)' }}
+            >
+              Aplicar
+            </button>
+          </form>
         </div>
-        {recent.length > 0 ? (
+      )}
+
+      <section style={{ padding: '36px 56px 80px' }}>
+        {items.length > 0 ? (
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: 22,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 28,
+              rowGap: 44,
             }}
           >
-            {recent.map((j) => (
+            {items.map((j) => (
               <ProductCard key={j.id} jacket={j} />
             ))}
           </div>
         ) : (
-          <EmptyCatalogue />
+          <div
+            style={{
+              padding: '80px 40px',
+              textAlign: 'center',
+              border: '1px dashed var(--line)',
+              background: 'rgba(110,74,42,0.05)',
+            }}
+          >
+            <div className="display italic" style={{ fontSize: 32 }}>
+              {all.length === 0 ? 'El archivo está vacío.' : 'Nada encaja todavía.'}
+            </div>
+            <p style={{ marginTop: 14, opacity: 0.7, maxWidth: 420, margin: '14px auto 0' }}>
+              {all.length === 0
+                ? 'Ejecuta el script de scraping (npm run sync) para traer las chaquetas desde Vinted.'
+                : 'Prueba quitando algún filtro.'}
+            </p>
+            {all.length > 0 && (
+              <Link href="/" className="btn ghost" style={{ marginTop: 22 }}>
+                Limpiar filtros
+              </Link>
+            )}
+          </div>
         )}
       </section>
-
-      <div style={{ padding: '0 56px' }}>
-        <Filet color="var(--leather)" />
-      </div>
-
-      {/* Re-encerado service */}
-      <section
-        style={{
-          background: 'var(--deep)',
-          color: 'var(--ivory)',
-          padding: '100px 56px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 60,
-        }}
-      >
-        <Placeholder height={520} dark tone="#0f1610" label="atelier · hot wax, candle-lit workshop" />
-        <div style={{ alignSelf: 'center' }}>
-          <div className="eyebrow" style={{ marginBottom: 16, opacity: 0.7 }}>
-            El servicio
-          </div>
-          <h2 className="display italic" style={{ fontSize: 60, lineHeight: 1, margin: 0 }}>
-            Re-encerado
-            <br />
-            <span style={{ fontStyle: 'normal' }}>by hand.</span>
-          </h2>
-          <p style={{ fontSize: 17, lineHeight: 1.65, marginTop: 26, maxWidth: 500, opacity: 0.92 }}>
-            Tu Barbour — la nuestra o la tuya — vuelve al taller. Limpieza con cepillo, calor suave, capa nueva
-            de cera natural inglesa, costuras revisadas. Vestida para cuarenta inviernos más.
-          </p>
-          <Link href="/atelier" className="btn solid dark" style={{ marginTop: 28, display: 'inline-flex' }}>
-            Sobre el oficio <Icon.arrow />
-          </Link>
-        </div>
-      </section>
-
-      {/* About */}
-      <section style={{ padding: '110px 56px', textAlign: 'center', maxWidth: 920, margin: '0 auto' }}>
-        <div className="eyebrow" style={{ marginBottom: 22, color: 'var(--leather)' }}>
-          Nuestro oficio
-        </div>
-        <h2
-          className="display"
-          style={{ fontSize: 54, lineHeight: 1.12, margin: 0, fontStyle: 'italic' }}
-        >
-          We do not own a warehouse.
-          <br />
-          <span style={{ fontStyle: 'normal' }}>We keep a wardrobe.</span>
-        </h2>
-        <p
-          style={{
-            fontSize: 17,
-            lineHeight: 1.7,
-            maxWidth: 680,
-            margin: '28px auto 0',
-            opacity: 0.85,
-          }}
-        >
-          Cada Barbour viene de ventas de finca, subastas de campo y armarios de gamekeepers retirados. La
-          inspeccionamos, la zurcimos, la re-enceramos — y luego la publicamos en Vinted para que compres con
-          su garantía, su envío y su protección al comprador.
-          <br />
-          <br />
-          Piénsanos como el curador.{' '}
-          <b style={{ fontWeight: 600 }}>Vinted es el escaparate.</b>
-        </p>
-      </section>
     </div>
   );
 }
 
-function EmptyCatalogue() {
+function unique<T>(arr: T[]): T[] {
+  return Array.from(new Set(arr));
+}
+
+function buildHref(current: Search, patch: Partial<Search>): string {
+  const merged = { ...current, ...patch } as Record<string, string | undefined>;
+  const qs = Object.entries(merged)
+    .filter(([, v]) => v !== undefined && v !== '')
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v as string)}`)
+    .join('&');
+  return '/' + (qs ? '?' + qs : '');
+}
+
+function ChipLink({
+  active,
+  href,
+  children,
+}: {
+  active?: boolean;
+  href: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      style={{
-        padding: '80px 40px',
-        textAlign: 'center',
-        border: '1px dashed var(--line)',
-        background: 'rgba(110,74,42,0.05)',
-      }}
-    >
-      <div className="display italic" style={{ fontSize: 32 }}>
-        El archivo está vacío.
-      </div>
-      <p style={{ marginTop: 14, opacity: 0.7, maxWidth: 480, margin: '14px auto 0' }}>
-        Configura <code>VINTED_USERS</code> en <code>.env.local</code> y ejecuta <code>npm run sync</code>{' '}
-        para traer las chaquetas desde Vinted.
-      </p>
-    </div>
+    <Link href={href} className={'chip' + (active ? ' is-on' : '')}>
+      {children}
+    </Link>
   );
 }
-

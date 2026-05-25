@@ -6,7 +6,7 @@ import { Wordmark } from './Wordmark';
 import { Icon } from './Icon';
 
 const NAV: { label: string; href: string; match: (p: string) => boolean }[] = [
-  { label: 'archivo', href: '/jackets', match: (p) => p.startsWith('/jackets') },
+  { label: 'archivo', href: '/', match: (p) => p === '/' },
   { label: 'el oficio', href: '/atelier', match: (p) => p.startsWith('/atelier') },
   { label: 'cómo funciona', href: '/about', match: (p) => p.startsWith('/about') },
 ];
@@ -53,7 +53,7 @@ export function Header() {
         )}
 
         <div style={{ display: 'flex', gap: 22, alignItems: 'center', color: 'var(--deep)' }}>
-          <Link href="/jackets" title="Buscar">
+          <Link href="/" title="Buscar">
             <Icon.search />
           </Link>
           <a
