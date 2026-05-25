@@ -12,97 +12,9 @@ export default async function HomePage() {
   const jackets = await getJackets();
   const available = jackets.filter((j) => j.status !== 'sold');
   const recent = available.slice(0, 4);
-  const reHomed = jackets.filter((j) => j.status === 'sold').length;
 
   return (
     <div className="view-fade">
-      {/* HERO */}
-      <section style={{ position: 'relative', height: 720 }}>
-        <Placeholder
-          height={720}
-          tone="#6e5a3a"
-          dark
-          label="model in re-waxed olive jacket, gun dog at heel, north yorkshire moorland"
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            padding: '0 72px 70px',
-            background:
-              'linear-gradient(180deg, rgba(15,18,12,0) 0%, rgba(15,18,12,0) 50%, rgba(15,18,12,0.55) 100%)',
-            color: 'var(--ivory)',
-          }}
-        >
-          <div style={{ maxWidth: 680 }}>
-            <div className="eyebrow" style={{ opacity: 0.85, marginBottom: 22 }}>
-              Autumn / Winter — Curated archive
-            </div>
-            <h1
-              style={{
-                fontFamily: 'var(--display)',
-                fontStyle: 'italic',
-                fontWeight: 400,
-                fontSize: 86,
-                lineHeight: 0.98,
-                margin: 0,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              Worn-in.
-              <br />
-              Re-loved.
-              <br />
-              <span style={{ fontStyle: 'normal' }}>Sold on Vinted.</span>
-            </h1>
-            <p
-              style={{
-                fontFamily: 'var(--body)',
-                fontSize: 17,
-                lineHeight: 1.6,
-                maxWidth: 500,
-                marginTop: 26,
-                opacity: 0.92,
-              }}
-            >
-              Un archivo cuidado de chaquetas Barbour pre-amadas — inspeccionadas, reproofadas donde hace
-              falta, y publicadas en Vinted. Cuarenta años de tiempo inglés, listas para cuarenta más.
-            </p>
-            <div style={{ display: 'flex', gap: 12, marginTop: 32, flexWrap: 'wrap' }}>
-              <Link href="/jackets" className="btn solid dark lg">
-                Ver el archivo <Icon.arrow />
-              </Link>
-              <Link href="/about" className="btn ghost dark lg">
-                Cómo funciona
-              </Link>
-            </div>
-          </div>
-        </div>
-        <div
-          className="mono"
-          style={{
-            position: 'absolute',
-            top: 26,
-            right: 32,
-            color: 'var(--ivory)',
-            opacity: 0.85,
-            fontSize: 10,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            textAlign: 'right',
-          }}
-        >
-          <div>Vol. {romanize(new Date().getMonth() + 1)} / XII</div>
-          <div>Curated {new Date().toLocaleDateString('es', { month: '2-digit', year: 'numeric' })}</div>
-          <div>
-            {available.length} disponibles · {reHomed} re-homed
-          </div>
-        </div>
-      </section>
-
       {/* Provenance strip */}
       <section
         style={{
@@ -274,20 +186,3 @@ function EmptyCatalogue() {
   );
 }
 
-function romanize(n: number): string {
-  const map: [number, string][] = [
-    [10, 'X'],
-    [9, 'IX'],
-    [5, 'V'],
-    [4, 'IV'],
-    [1, 'I'],
-  ];
-  let out = '';
-  for (const [v, s] of map) {
-    while (n >= v) {
-      out += s;
-      n -= v;
-    }
-  }
-  return out;
-}
